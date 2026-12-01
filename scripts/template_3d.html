@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vector Calculus Concept Map · 3D</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+  :root { --bg:#1e1e24; --panel:#26262e; --text:#dcddde; --muted:#8a8f98; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:var(--bg); color:var(--text); overflow:hidden; }
+  #scene { position:absolute; inset:0 340px 0 0; }
+  aside { position:absolute; top:0; right:0; bottom:0; width:340px; background:var(--panel); padding:18px; overflow-y:auto; border-left:1px solid #33333d; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:10px; }
+  a.switch { display:inline-block; font-size:13px; color:#93c5fd; text-decoration:none; margin-bottom:14px; }
+  .legend label, .opts label { display:flex; align-items:center; gap:8px; font-size:14px; margin:6px 0; cursor:pointer; }
+  .swatch { width:26px; height:0; border-top:3px solid; }
+  .swatch.dash { border-top-style:dashed; }
+  .opts { margin-top:10px; padding-top:8px; border-top:1px solid #33333d; }
+  .hint { color:var(--muted); font-size:12px; margin-top:10px; }
+  #note { margin-top:18px; border-top:1px solid #33333d; padding-top:14px; }
+  #note h2 { font-size:16px; margin:0 0 10px; }
+  #note .body { font-size:14px; line-height:1.55; }
+  #note .conn { margin-top:12px; font-size:13px; color:var(--muted); }
+  #note .conn b { color:var(--text); }
+  .katex-display { overflow-x:auto; overflow-y:hidden; }
+  .node-label { color:#e5e7eb; font-size:13px; white-space:nowrap; pointer-events:none;
+                text-shadow:0 0 3px #000, 0 0 6px #000; transition:opacity .2s; }
+  .edge-label { font-size:10px; white-space:nowrap; pointer-events:none;
+                text-shadow:0 0 3px #000, 0 0 5px #000; transition:opacity .2s; }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<aside>
+  <h1>Vector Calculus Concept Map</h1>
+  <div class="sub">How the ideas build on each other · 3D</div>
+  <a class="switch" href="index.html">← Switch to 2D view</a>
+  <div class="legend" id="legend"></div>
+  <div class="opts">
+    <label><input type="checkbox" id="optLabels" checked> Show connection labels</label>
+    <label><input type="checkbox" id="optRotate" checked> Auto-rotate</label>
+  </div>
+  <div class="hint">Drag to orbit · scroll to zoom · right-drag to pan · click a node to read it</div>
+  <div id="note"><div class="body" style="color:var(--muted)">Click a node to see its note.</div></div>
+</aside>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+import { Line2 } from "three/addons/lines/Line2.js";
+import { LineMaterial } from "three/addons/lines/LineMaterial.js";
+import { LineGeometry } from "three/addons/lines/LineGeometry.js";
+
+const DATA = __DATA__;
+const TYPE = {
+  "builds-on":  {color:"#3b82f6", desc:"made from"},
+  "implies":    {color:"#ef4444", desc:"leads to"},
+  "equivalent": {color:"#a855f7", desc:"same thing"},
+  "analogous":  {color:"#22c55e", desc:"same pattern", dashes:true},
+};
+const FOLDER_COLORS = {"Line Integrals":"#f97316", "Conservative Vector Fields":"#06b6d4"};
+const EXTRA = ["#eab308","#ec4899","#84cc16","#14b8a6","#f43f5e","#8b5cf6"];
+let extraIdx = 0;
+const folderColor = f => !f ? "#9ca3af" : (FOLDER_COLORS[f] ??= EXTRA[extraIdx++ % EXTRA.length]);
+
+// ---------- renderer, scene, camera ----------
+const host = document.getElementById("scene");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+host.appendChild(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.style.position = "absolute";
+labelRenderer.domElement.style.top = "0";
+labelRenderer.domElement.style.pointerEvents = "none";
+host.appendChild(labelRenderer.domElement);
+
+const BG = new THREE.Color("#1e1e24");
+const scene = new THREE.Scene();
+scene.background = BG;
+const camera = new THREE.PerspectiveCamera(55, 1, 1, 10000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.6;
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const sun = new THREE.DirectionalLight(0xffffff, 1.1);
+sun.position.set(1, 1.5, 1);
+scene.add(sun);
+const rim = new THREE.DirectionalLight(0x93c5fd, 0.35);
+rim.position.set(-1, -0.5, -1);
+scene.add(rim);
+
+// ---------- nodes ----------
+const R = 6;
+const sphere = new THREE.SphereGeometry(R, 32, 24);
+const nodes = DATA.nodes.map(n => {
+  const color = new THREE.Color(folderColor(n.folder));
+  const mat = new THREE.MeshStandardMaterial({
+    color, emissive: color.clone().multiplyScalar(0.25), roughness: 0.35, metalness: 0.1,
+    transparent: true, opacity: n.missing ? 0.35 : 1 });
+  const mesh = new THREE.Mesh(sphere, mat);
+  const div = document.createElement("div");
+  div.className = "node-label";
+  div.textContent = n.label;
+  const label = new CSS2DObject(div);
+  label.position.set(0, R + 4, 0);
+  mesh.add(label);
+  scene.add(mesh);
+  const node = { ...n, mesh, div, baseOpacity: mat.opacity,
+    p: new THREE.Vector3().randomDirection().multiplyScalar(60 + Math.random() * 60),
+    v: new THREE.Vector3() };
+  mesh.userData.node = node;
+  return node;
+});
+const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+
+// ---------- edges: line + arrowhead cone(s) + label ----------
+const cone = new THREE.ConeGeometry(2.2, 7, 14);
+const UP = new THREE.Vector3(0, 1, 0);
+const edges = DATA.edges.map(e => {
+  const t = TYPE[e.type];
+  const color = new THREE.Color(t.color);
+  // Line2 = thick lines (WebGL's built-in lines are always 1px wide)
+  const geom = new LineGeometry();
+  geom.setPositions([0, 0, 0, 1, 1, 1]);
+  const lineMat = new LineMaterial({ color, linewidth: 2.5, transparent: true,
+    dashed: !!t.dashes, dashSize: 4, gapSize: 3 });
+  const line = new Line2(geom, lineMat);
+  line.frustumCulled = false;
+  scene.add(line);
+  const coneMat = new THREE.MeshStandardMaterial({ color, emissive: color.clone().multiplyScalar(0.4), transparent: true });
+  const heads = [new THREE.Mesh(cone, coneMat)];
+  if (e.type === "equivalent") heads.push(new THREE.Mesh(cone, coneMat));
+  heads.forEach(h => scene.add(h));
+  const div = document.createElement("div");
+  div.className = "edge-label";
+  div.textContent = e.type;
+  div.style.color = t.color;
+  const label = new CSS2DObject(div);
+  scene.add(label);
+  return { ...e, a: byId[e.from], b: byId[e.to], line, lineMat, coneMat, heads, label, div };
+});
+
+// ---------- 3D force layout ----------
+const REPULSION = 22000, SPRING = 0.03, LENGTH = 105, CENTER = 0.003, DAMPING = 0.82;
+let alpha = 1;
+const tmp = new THREE.Vector3();
+function step() {
+  if (alpha < 0.003) return;
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      tmp.subVectors(nodes[i].p, nodes[j].p);
+      const d2 = Math.max(tmp.lengthSq(), 25);
+      tmp.normalize().multiplyScalar(REPULSION / d2 * alpha);
+      nodes[i].v.add(tmp);
+      nodes[j].v.sub(tmp);
+    }
+  }
+  for (const e of edges) {
+    tmp.subVectors(e.b.p, e.a.p);
+    const len = tmp.length() || 1;
+    tmp.multiplyScalar((len - LENGTH) * SPRING * alpha / len);
+    e.a.v.add(tmp);
+    e.b.v.sub(tmp);
+  }
+  const centroid = new THREE.Vector3();
+  nodes.forEach(n => centroid.add(n.p));
+  centroid.divideScalar(nodes.length);
+  for (const n of nodes) {
+    n.v.addScaledVector(n.p, -CENTER * alpha);
+    n.v.multiplyScalar(DAMPING);
+    n.p.add(n.v).sub(centroid.clone().multiplyScalar(0.05));
+  }
+  alpha *= 0.995;
+}
+for (let i = 0; i < 400; i++) step();   // settle before first frame
+
+const dir = new THREE.Vector3();
+function syncGeometry() {
+  for (const n of nodes) n.mesh.position.copy(n.p);
+  for (const e of edges) {
+    e.line.geometry.setPositions([e.a.p.x, e.a.p.y, e.a.p.z, e.b.p.x, e.b.p.y, e.b.p.z]);
+    if (e.lineMat.dashed) e.line.computeLineDistances();
+    dir.subVectors(e.b.p, e.a.p).normalize();
+    e.heads[0].position.copy(e.b.p).addScaledVector(dir, -(R + 4));
+    e.heads[0].quaternion.setFromUnitVectors(UP, dir);
+    if (e.heads[1]) {
+      e.heads[1].position.copy(e.a.p).addScaledVector(dir, R + 4);
+      e.heads[1].quaternion.setFromUnitVectors(UP, dir.clone().negate());
+    }
+    e.label.position.lerpVectors(e.a.p, e.b.p, 0.5);
+  }
+}
+
+// Frame the camera around the settled layout
+syncGeometry();
+const radius = Math.max(...nodes.map(n => n.p.length()), 50);
+camera.position.set(0, radius * 0.3, radius * 1.75);
+scene.fog = new THREE.Fog(BG, radius * 1.4, radius * 4);
+
+// ---------- legend & options ----------
+const hidden = new Set();
+let showEdgeLabels = true;
+function applyVisibility() {
+  for (const e of edges) {
+    const on = !hidden.has(e.type);
+    e.line.visible = on;
+    e.heads.forEach(h => h.visible = on);
+    e.label.visible = on && showEdgeLabels;
+    e.div.style.display = e.label.visible ? "" : "none";
+  }
+}
+const legend = document.getElementById("legend");
+for (const [key, t] of Object.entries(TYPE)) {
+  const lab = document.createElement("label");
+  lab.innerHTML = `<input type="checkbox" checked> <span class="swatch${t.dashes ? " dash" : ""}" style="border-color:${t.color}"></span>
+    <span><b style="color:${t.color}">${key}</b> <span style="color:#8a8f98">(${t.desc})</span></span>`;
+  lab.querySelector("input").addEventListener("change", ev => {
+    ev.target.checked ? hidden.delete(key) : hidden.add(key);
+    applyVisibility();
+  });
+  legend.appendChild(lab);
+}
+document.getElementById("optLabels").addEventListener("change", ev => { showEdgeLabels = ev.target.checked; applyVisibility(); });
+document.getElementById("optRotate").addEventListener("change", ev => { controls.autoRotate = ev.target.checked; });
+
+// ---------- click to select ----------
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let downAt = null;
+renderer.domElement.addEventListener("pointerdown", ev => { downAt = [ev.clientX, ev.clientY]; });
+renderer.domElement.addEventListener("pointerup", ev => {
+  if (!downAt || Math.hypot(ev.clientX - downAt[0], ev.clientY - downAt[1]) > 5) return;  // was a drag
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.set(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
+  raycaster.setFromCamera(pointer, camera);
+  const hit = raycaster.intersectObjects(nodes.map(n => n.mesh))[0];
+  select(hit ? hit.object.userData.node : null);
+});
+
+const esc = s => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function select(n) {
+  const near = new Set(n ? [n.id] : []);
+  if (n) edges.forEach(e => { if (e.from === n.id) near.add(e.to); if (e.to === n.id) near.add(e.from); });
+  for (const m of nodes) {
+    const on = !n || near.has(m.id);
+    m.mesh.material.opacity = on ? m.baseOpacity : 0.12;
+    m.mesh.scale.setScalar(n && m.id === n.id ? 1.5 : 1);
+    m.div.style.opacity = on ? 1 : 0.15;
+  }
+  for (const e of edges) {
+    const on = !n || e.from === n.id || e.to === n.id;
+    e.lineMat.opacity = on ? 1 : 0.08;
+    e.coneMat.opacity = on ? 1 : 0.08;
+    e.div.style.opacity = on ? 1 : 0.1;
+  }
+  const box = document.getElementById("note");
+  if (!n) { box.innerHTML = '<div class="body" style="color:var(--muted)">Click a node to see its note.</div>'; return; }
+  const out = DATA.edges.filter(e => e.from === n.id), inc = DATA.edges.filter(e => e.to === n.id);
+  const list = (arr, other) => arr.map(e =>
+    `<div><b style="color:${TYPE[e.type].color}">${e.type}</b> ${esc(other(e))}</div>`).join("");
+  box.innerHTML = `<h2>${esc(n.label)}</h2>
+    <div class="body">${n.missing ? "<i>This note hasn't been written yet.</i>" : (n.body || "<i>(empty)</i>")}</div>
+    ${out.length ? `<div class="conn"><b>This note →</b>${list(out, e => e.to)}</div>` : ""}
+    ${inc.length ? `<div class="conn"><b>→ This note</b>${list(inc, e => e.from)}</div>` : ""}`;
+  renderMathInElement(box, {delimiters: [
+    {left: "$$", right: "$$", display: true}, {left: "$", right: "$", display: false}], throwOnError: false});
+}
+window.selectNode = id => select(byId[id] ?? null);   // handy for testing from the console
+
+// ---------- resize & loop ----------
+function resize() {
+  const w = host.clientWidth, h = host.clientHeight;
+  renderer.setSize(w, h);
+  labelRenderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  edges.forEach(e => e.lineMat.resolution.set(w, h));   // Line2 widths are in screen pixels
+}
+window.addEventListener("resize", resize);
+resize();
+
+renderer.setAnimationLoop(() => {
+  step();
+  syncGeometry();
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

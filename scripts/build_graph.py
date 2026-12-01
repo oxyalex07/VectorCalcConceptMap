@@ -12,6 +12,7 @@ from pathlib import Path
 
 VAULT = Path(__file__).resolve().parent.parent
 OUT = VAULT / "index.html"
+OUT_3D = VAULT / "3d.html"
 
 TYPES = ["builds-on", "implies", "equivalent", "analogous"]
 SKIP_DIRS = {".obsidian", ".git", ".claudian", ".trash", "scripts"}
@@ -96,7 +97,8 @@ TEMPLATE = r"""<!DOCTYPE html>
   #graph { flex:1; }
   aside { width:340px; background:var(--panel); padding:18px; overflow-y:auto; border-left:1px solid #33333d; }
   h1 { font-size:18px; margin:0 0 4px; }
-  .sub { color:var(--muted); font-size:13px; margin-bottom:16px; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:10px; }
+  a.switch { display:inline-block; font-size:13px; color:#93c5fd; text-decoration:none; margin-bottom:14px; }
   .legend label { display:flex; align-items:center; gap:8px; font-size:14px; margin:6px 0; cursor:pointer; }
   .swatch { width:26px; height:0; border-top:3px solid; }
   .swatch.dash { border-top-style:dashed; }
@@ -114,6 +116,7 @@ TEMPLATE = r"""<!DOCTYPE html>
 <aside>
   <h1>Vector Calculus Concept Map</h1>
   <div class="sub">How the ideas build on each other</div>
+  <a class="switch" href="3d.html">View in 3D →</a>
   <div class="legend" id="legend"></div>
   <div class="hint">Drag nodes · scroll to zoom · click a node to read it · toggle types above</div>
   <div id="note"><div class="body" style="color:var(--muted)">Click a node to see its note.</div></div>
@@ -200,7 +203,9 @@ def main():
     data = build_data()
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     OUT.write_text(TEMPLATE.replace("__DATA__", payload), encoding="utf-8")
-    print(f"Wrote {OUT.name}: {len(data['nodes'])} notes, {len(data['edges'])} connections")
+    template_3d = (Path(__file__).parent / "template_3d.html").read_text(encoding="utf-8")
+    OUT_3D.write_text(template_3d.replace("__DATA__", payload), encoding="utf-8")
+    print(f"Wrote {OUT.name} and {OUT_3D.name}: {len(data['nodes'])} notes, {len(data['edges'])} connections")
 
 
 if __name__ == "__main__":
