@@ -1,0 +1,40 @@
+{
+  "hierarchy": {
+    "exclusions": [
+      "excalidraw-font",
+      "excalidraw-font-color",
+      "excalidraw-css",
+      "excalidraw-plugin",
+      "excalidraw-link-brackets",
+      "excalidraw-link-prefix",
+      "excalidraw-border-color",
+      "excalidraw-default-mode",
+      "excalidraw-export-dark",
+      "excalidraw-export-transparent",
+      "excalidraw-export-svgpadding",
+      "excalidraw-export-pngscale",
+      "excalidraw-url-prefix",
+      "excalidraw-linkbutton-opacity",
+      "excalidraw-onload-script",
+      "kanban-plugin"
+    ],
+    "parents": [
+      "builds-on"
+    ],
+    "children": [
+      "implies"
+    ],
+    "leftFriends": [
+      "equivalent"
+    ],
+    "rightFriends": [
+      "analogous"
+    ],
+    "previous": [],
+    "next": [],
+    "hidden": [
+      "hidden"
+    ]
+  },
+  "inferAllLinksAsFriends": true
+}

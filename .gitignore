@@ -1,0 +1,10 @@
+# Claudian chat history & settings (private)
+.claudian/
+
+# Per-device Obsidian layout (changes constantly)
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+
+# System / trash
+.DS_Store
+.trash/
