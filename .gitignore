@@ -8,3 +8,6 @@
 # System / trash
 .DS_Store
 .trash/
+
+# Browser test output
+.playwright-mcp/
