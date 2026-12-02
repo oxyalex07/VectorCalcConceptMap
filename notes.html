@@ -61,7 +61,36 @@
   .toc .jump { display:flex; gap:6px; margin-top:12px; }
   .toc .jump button { flex:1; background:#2a2a2a; color:var(--text); border:1px solid #3a3a3a; border-radius:6px; padding:5px 0; font-size:12.5px; cursor:pointer; }
   .toc .jump button:hover { background:#333; }
-  @media (max-width: 960px) { .layout { grid-template-columns:1fr; } .toc { display:none; } }
+  /* ---------- phones & narrow screens: TOC becomes a slide-up sheet ---------- */
+  #mobilebar, #backdrop { display:none; }
+  @media (max-width: 960px) {
+    html { scroll-padding-top:104px; }
+    .layout { grid-template-columns:minmax(0,1fr); padding:0 16px; gap:0; }
+    article { min-width:0; overflow-wrap:anywhere; }
+    article { padding:24px 0 30vh; }
+    .page-icon { font-size:40px; }
+    h1 { font-size:30px; }
+    .props { grid-template-columns:105px minmax(0,1fr); font-size:13.5px; }
+    .concept h2 { font-size:22px; margin-top:22px; }
+    .concept h3 { font-size:18px; }
+    .concept .anchor { display:none; }
+    section.concept.sub { margin-left:6px; padding-left:12px; }
+    .callout { padding:12px; gap:8px; font-size:15px; }
+    #mobilebar { display:flex; align-items:center; gap:10px; position:sticky; top:46px; z-index:9; height:44px;
+                 padding:0 16px; background:#1f1f1f; border-bottom:1px solid var(--line); cursor:pointer; }
+    #mobilebar .cur { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:14px; }
+    #mobilebar .btn { font-size:13px; color:var(--muted); border:1px solid #3a3a3a; border-radius:6px; padding:4px 10px; }
+    #mobilebar .mbar { position:absolute; left:0; bottom:-1px; height:2px; background:var(--accent); width:0; }
+    .toc { display:block; position:fixed; left:0; right:0; bottom:0; top:auto; z-index:30; max-height:72vh;
+           padding:14px 16px calc(20px + env(safe-area-inset-bottom)); background:#202020; border-top:1px solid #3a3a3a;
+           border-radius:14px 14px 0 0; box-shadow:0 -8px 30px rgba(0,0,0,.5);
+           transform:translateY(105%); transition:transform .25s ease; }
+    .toc.open { transform:none; }
+    .toc li a { padding:9px 12px; font-size:15px; }
+    .toc li.sub a { padding-left:26px; font-size:14px; }
+    .toc .jump button { padding:9px 0; font-size:14px; }
+    #backdrop.show { display:block; position:fixed; inset:0; z-index:25; background:rgba(0,0,0,.5); }
+  }
 </style>
 </head>
 <body>
@@ -72,8 +101,16 @@
   nav.tabs a { color:#8a8f98; text-decoration:none; font-size:13.5px; padding:6px 12px; border-radius:6px; }
   nav.tabs a:hover { background:#26262e; color:#dcddde; }
   nav.tabs a.active { background:#2f2f3a; color:#fff; }
+  @media (max-width: 600px) {
+    nav.tabs { padding:0 10px; gap:2px; overflow-x:auto; }
+    nav.tabs .brand { margin-right:8px; font-size:17px; }
+    nav.tabs .brand .full { display:none; }
+    nav.tabs a { padding:7px 11px; font-size:14px; white-space:nowrap; }
+  }
 </style>
-<nav class="tabs"><span class="brand">∇ Vector Calculus Concept Map</span><a href="index.html">2D Graph</a><a href="3d.html">3D Graph</a><a href="notes.html" class="active">Notes</a></nav>
+<nav class="tabs"><span class="brand">∇<span class="full"> Vector Calculus Concept Map</span></span><a href="index.html">2D Graph</a><a href="3d.html">3D Graph</a><a href="notes.html" class="active">Notes</a></nav>
+<div id="mobilebar"><span class="cur" id="mcur"></span><span class="btn">☰ Contents</span><div class="mbar" id="mbar"></div></div>
+<div id="backdrop"></div>
 <div class="layout">
   <article id="page"></article>
   <aside class="toc">
@@ -165,6 +202,7 @@ function setActive(i) {
   links.forEach((a, j) => a.classList.toggle("active", j === i));
   const n = notes[i];
   document.getElementById("where").textContent = `${n.num} · ${n.label}  (${i + 1} of ${notes.length})`;
+  document.getElementById("mcur").textContent = `${n.num}  ${n.label}`;
   const a = links[i];   // keep the active entry visible inside the TOC
   const box = toc.parentElement;
   if (a.offsetTop < box.scrollTop + 80 || a.offsetTop > box.scrollTop + box.clientHeight - 60)
@@ -179,11 +217,18 @@ function onScroll() {
   if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 2) i = sections.length - 1;
   if (i !== current || !links[i].classList.contains("active")) setActive(i);
   const max = document.body.scrollHeight - window.innerHeight;
-  document.getElementById("progress").style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + "%";
+  const pct = (max > 0 ? (window.scrollY / max) * 100 : 0) + "%";
+  document.getElementById("progress").style.width = pct;
+  document.getElementById("mbar").style.width = pct;
 }
 window.addEventListener("scroll", onScroll, {passive: true});
 
+const tocBox = document.querySelector(".toc"), backdrop = document.getElementById("backdrop");
+function sheet(open) { tocBox.classList.toggle("open", open); backdrop.classList.toggle("show", open); }
+document.getElementById("mobilebar").addEventListener("click", () => sheet(!tocBox.classList.contains("open")));
+backdrop.addEventListener("click", () => sheet(false));
 function jump(i) {
+  sheet(false);
   i = Math.max(0, Math.min(sections.length - 1, i));
   sections[i].scrollIntoView({behavior: "smooth", block: "start"});
   history.replaceState(null, "", "#" + notes[i].slug);

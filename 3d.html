@@ -44,6 +44,15 @@
                 text-shadow:0 0 3px #000, 0 0 6px #000; transition:opacity .2s; }
   .edge-label { font-size:var(--edge-label-size, 10px); white-space:nowrap; pointer-events:none;
                 text-shadow:0 0 3px #000, 0 0 5px #000; transition:opacity .2s; }
+  /* ---------- phones: scene on top, panel below ---------- */
+  @media (max-width: 760px) {
+    #scene { inset:46px 0 auto 0; height:55dvh; }
+    aside { top:calc(46px + 55dvh); left:0; width:auto; border-left:none; border-top:1px solid #33333d; padding:12px 14px 24px; }
+    .legend { display:grid; grid-template-columns:1fr 1fr; column-gap:8px; }
+    .legend label { font-size:13px; margin:3px 0; }
+    .legend .desc { display:none; }
+    .ctl input[type=range] { height:28px; }
+  }
 </style>
 </head>
 <body>
@@ -54,13 +63,19 @@
   nav.tabs a { color:#8a8f98; text-decoration:none; font-size:13.5px; padding:6px 12px; border-radius:6px; }
   nav.tabs a:hover { background:#26262e; color:#dcddde; }
   nav.tabs a.active { background:#2f2f3a; color:#fff; }
+  @media (max-width: 600px) {
+    nav.tabs { padding:0 10px; gap:2px; overflow-x:auto; }
+    nav.tabs .brand { margin-right:8px; font-size:17px; }
+    nav.tabs .brand .full { display:none; }
+    nav.tabs a { padding:7px 11px; font-size:14px; white-space:nowrap; }
+  }
 </style>
-<nav class="tabs"><span class="brand">∇ Vector Calculus Concept Map</span><a href="index.html">2D Graph</a><a href="3d.html" class="active">3D Graph</a><a href="notes.html">Notes</a></nav>
+<nav class="tabs"><span class="brand">∇<span class="full"> Vector Calculus Concept Map</span></span><a href="index.html">2D Graph</a><a href="3d.html" class="active">3D Graph</a><a href="notes.html">Notes</a></nav>
 <div id="scene"></div>
 <aside>
   <div class="sub">How the ideas build on each other · 3D</div>
   <div class="legend" id="legend"></div>
-  <div class="hint">Drag to orbit · scroll to zoom · right-drag to pan · click a node to read it</div>
+  <div class="hint">Drag to orbit · pinch or scroll to zoom · right-drag or two fingers to pan · tap a node to read it</div>
   <div id="controls"></div>
   <div id="note"><div class="body" style="color:var(--muted)">Click a node to see its note.</div></div>
 </aside>
@@ -78,7 +93,7 @@ function makeControls(storageKey, groups, apply) {
 
   for (const [title, items, open] of groups) {
     const det = document.createElement("details");
-    det.open = !!open;
+    det.open = !!open && !matchMedia("(max-width: 760px)").matches;   // keep phones uncluttered
     det.innerHTML = `<summary>${title}</summary>`;
     for (const it of items) {
       state[it.key] = saved[it.key] ?? it.value;
@@ -269,8 +284,13 @@ function syncGeometry() {
 // Frame the camera around the settled layout
 syncGeometry();
 const radius = Math.max(...nodes.map(n => n.p.length()), 50);
-camera.position.set(0, radius * 0.3, radius * 1.75);
-scene.fog = new THREE.Fog(BG, radius * 1.4, radius * 4);
+// Tall, narrow screens (phones) see less horizontally, so back the camera up to fit the width
+const aspect0 = host.clientWidth / Math.max(host.clientHeight, 1);
+const hHalf = Math.atan(Math.tan(THREE.MathUtils.degToRad(55 / 2)) * aspect0);   // horizontal half field of view
+const fitDist = aspect0 < 1 ? radius * 1.05 / Math.sin(hHalf) : radius * 1.75;   // whole layout fits the width while rotating
+const fitAspect = radius * 1.75 / fitDist;
+camera.position.set(0, radius * 0.3, fitDist);
+scene.fog = new THREE.Fog(BG, radius * 1.4 / fitAspect, radius * 4 / fitAspect);
 
 // ---------- legend & options ----------
 const hidden = new Set();
@@ -293,7 +313,7 @@ const legend = document.getElementById("legend");
 for (const [key, t] of Object.entries(TYPE)) {
   const lab = document.createElement("label");
   lab.innerHTML = `<input type="checkbox" checked> <span class="swatch${t.dashes ? " dash" : ""}" style="border-color:${t.color}"></span>
-    <span><b style="color:${t.color}">${key}</b> <span style="color:#8a8f98">(${t.desc})</span></span>`;
+    <span><b style="color:${t.color}">${key}</b> <span class="desc" style="color:#8a8f98">(${t.desc})</span></span>`;
   lab.querySelector("input").addEventListener("change", ev => {
     ev.target.checked ? hidden.delete(key) : hidden.add(key);
     applyVisibility();
@@ -302,15 +322,16 @@ for (const [key, t] of Object.entries(TYPE)) {
 }
 // Obsidian-style Display / Forces sliders
 const FORCE_KEYS = new Set(["center", "repel", "linkForce", "linkDistance"]);
+const PHONE = matchMedia("(max-width: 760px)").matches;   // smaller, less cluttered defaults on phones
 makeControls("vc-concept-map-3d", [
   ["Display", [
-    {key: "nodeSize",    label: "Node size",            min: 0.3, max: 3,   step: 0.05, value: 1},
+    {key: "nodeSize",    label: "Node size",            min: 0.3, max: 3,   step: 0.05, value: PHONE ? 1.7 : 1},
     {key: "lineWidth",   label: "Line thickness",       min: 0.5, max: 8,   step: 0.5,  value: 2.5},
-    {key: "labelSize",   label: "Label size",           min: 8,   max: 28,  step: 1,    value: 13},
+    {key: "labelSize",   label: "Label size",           min: 8,   max: 28,  step: 1,    value: PHONE ? 10 : 13},
     {key: "fade",        label: "Label fade distance",  min: 0.5, max: 4,   step: 0.05, value: 4},
     {key: "rotateSpeed", label: "Auto-rotate speed",    min: 0,   max: 5,   step: 0.1,  value: 0.6},
     {key: "nodeLabels",  label: "Show node names",  type: "toggle", value: true},
-    {key: "edgeLabels",  label: "Show line labels", type: "toggle", value: true},
+    {key: "edgeLabels",  label: "Show line labels", type: "toggle", value: !PHONE},
     {key: "arrows",      label: "Arrows",           type: "toggle", value: true},
   ], true],
   ["Forces", [
@@ -380,6 +401,10 @@ function select(n) {
     ${inc.length ? `<div class="conn"><b>→ This note</b>${list(inc, e => e.from)}</div>` : ""}`;
   renderMathInElement(box, {delimiters: [
     {left: "$$", right: "$$", display: true}, {left: "$", right: "$", display: false}], throwOnError: false});
+  if (matchMedia("(max-width: 760px)").matches) {   // scroll only the panel, never the page
+    const panel = box.closest("aside");
+    panel.scrollTo({top: panel.scrollTop + box.getBoundingClientRect().top - panel.getBoundingClientRect().top - 8, behavior: "smooth"});
+  }
 }
 window.selectNode = id => select(byId[id] ?? null);   // handy for testing from the console
 

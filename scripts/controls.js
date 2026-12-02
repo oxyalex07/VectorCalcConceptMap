@@ -12,7 +12,7 @@ function makeControls(storageKey, groups, apply) {
 
   for (const [title, items, open] of groups) {
     const det = document.createElement("details");
-    det.open = !!open;
+    det.open = !!open && !matchMedia("(max-width: 760px)").matches;   // keep phones uncluttered
     det.innerHTML = `<summary>${title}</summary>`;
     for (const it of items) {
       state[it.key] = saved[it.key] ?? it.value;

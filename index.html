@@ -36,6 +36,17 @@
   #note .conn { margin-top:12px; font-size:13px; color:var(--muted); }
   #note .conn b { color:var(--text); }
   .katex-display { overflow-x:auto; overflow-y:hidden; }
+  body { height:100dvh; overflow:hidden; }
+  /* ---------- phones: graph on top, panel below ---------- */
+  @media (max-width: 760px) {
+    .main { flex-direction:column; }
+    #graph { flex:none; height:56dvh; border-bottom:1px solid #33333d; }
+    aside { width:100%; flex:1; min-height:0; border-left:none; padding:12px 14px 24px; }
+    .legend { display:grid; grid-template-columns:1fr 1fr; column-gap:8px; }
+    .legend label { font-size:13px; margin:3px 0; }
+    .legend .desc { display:none; }
+    .ctl input[type=range] { height:28px; }
+  }
 </style>
 </head>
 <body>
@@ -46,14 +57,20 @@
   nav.tabs a { color:#8a8f98; text-decoration:none; font-size:13.5px; padding:6px 12px; border-radius:6px; }
   nav.tabs a:hover { background:#26262e; color:#dcddde; }
   nav.tabs a.active { background:#2f2f3a; color:#fff; }
+  @media (max-width: 600px) {
+    nav.tabs { padding:0 10px; gap:2px; overflow-x:auto; }
+    nav.tabs .brand { margin-right:8px; font-size:17px; }
+    nav.tabs .brand .full { display:none; }
+    nav.tabs a { padding:7px 11px; font-size:14px; white-space:nowrap; }
+  }
 </style>
-<nav class="tabs"><span class="brand">∇ Vector Calculus Concept Map</span><a href="index.html" class="active">2D Graph</a><a href="3d.html">3D Graph</a><a href="notes.html">Notes</a></nav>
+<nav class="tabs"><span class="brand">∇<span class="full"> Vector Calculus Concept Map</span></span><a href="index.html" class="active">2D Graph</a><a href="3d.html">3D Graph</a><a href="notes.html">Notes</a></nav>
 <div class="main">
 <div id="graph"></div>
 <aside>
   <div class="sub">How the ideas build on each other</div>
   <div class="legend" id="legend"></div>
-  <div class="hint">Drag nodes · scroll to zoom · click a node to read it · toggle types above</div>
+  <div class="hint">Drag nodes · pinch or scroll to zoom · tap a node to read it · toggle types above</div>
   <div id="controls"></div>
   <div id="note"><div class="body" style="color:var(--muted)">Click a node to see its note.</div></div>
 </aside>
@@ -72,7 +89,7 @@ function makeControls(storageKey, groups, apply) {
 
   for (const [title, items, open] of groups) {
     const det = document.createElement("details");
-    det.open = !!open;
+    det.open = !!open && !matchMedia("(max-width: 760px)").matches;   // keep phones uncluttered
     det.innerHTML = `<summary>${title}</summary>`;
     for (const it of items) {
       state[it.key] = saved[it.key] ?? it.value;
@@ -155,7 +172,7 @@ const legend = document.getElementById("legend");
 for (const [key, t] of Object.entries(TYPE)) {
   const lab = document.createElement("label");
   lab.innerHTML = `<input type="checkbox" checked> <span class="swatch${t.dashes ? " dash" : ""}" style="border-color:${t.color}"></span>
-    <span><b style="color:${t.color}">${t.label}</b> <span style="color:#8a8f98">(${t.desc})</span></span>`;
+    <span><b style="color:${t.color}">${t.label}</b> <span class="desc" style="color:#8a8f98">(${t.desc})</span></span>`;
   lab.querySelector("input").addEventListener("change", ev => {
     ev.target.checked ? hidden.delete(key) : hidden.add(key);
     edges.update(allEdges.map(e => ({id: e.id, hidden: hidden.has(e.type)})));
@@ -214,6 +231,10 @@ network.on("click", params => {
     ${inc.length ? `<div class="conn"><b>→ This note</b>${list(inc, e => e.from)}</div>` : ""}`;
   renderMathInElement(box, {delimiters: [
     {left: "$$", right: "$$", display: true}, {left: "$", right: "$", display: false}], throwOnError: false});
+  if (matchMedia("(max-width: 760px)").matches) {   // scroll only the panel, never the page
+    const panel = box.closest("aside");
+    panel.scrollTo({top: panel.scrollTop + box.getBoundingClientRect().top - panel.getBoundingClientRect().top - 8, behavior: "smooth"});
+  }
 });
 </script>
 </body>

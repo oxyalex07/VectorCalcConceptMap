@@ -132,8 +132,14 @@ def nav(active):
   nav.tabs a {{ color:#8a8f98; text-decoration:none; font-size:13.5px; padding:6px 12px; border-radius:6px; }}
   nav.tabs a:hover {{ background:#26262e; color:#dcddde; }}
   nav.tabs a.active {{ background:#2f2f3a; color:#fff; }}
+  @media (max-width: 600px) {{
+    nav.tabs {{ padding:0 10px; gap:2px; overflow-x:auto; }}
+    nav.tabs .brand {{ margin-right:8px; font-size:17px; }}
+    nav.tabs .brand .full {{ display:none; }}
+    nav.tabs a {{ padding:7px 11px; font-size:14px; white-space:nowrap; }}
+  }}
 </style>
-<nav class="tabs"><span class="brand">∇ Vector Calculus Concept Map</span>{tabs}</nav>"""
+<nav class="tabs"><span class="brand">∇<span class="full"> Vector Calculus Concept Map</span></span>{tabs}</nav>"""
 
 
 
