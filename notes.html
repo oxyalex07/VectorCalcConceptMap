@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vector Calculus Notes</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root { --bg:#191919; --panel:#202020; --text:#e6e6e6; --muted:#9b9b9b; --line:#2f2f2f; --hover:#2a2a2a; --accent:#8b9cf7; }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; scroll-padding-top:70px; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,sans-serif; }
+  nav.tabs { position:sticky; top:0; z-index:10; }
+  .layout { display:grid; grid-template-columns:minmax(0,1fr) 260px; gap:40px; max-width:1180px; margin:0 auto; padding:0 32px; }
+
+  /* ---------- page (Notion-style) ---------- */
+  article { max-width:760px; width:100%; margin:0 auto; padding:56px 0 40vh; }
+  .page-icon { font-size:56px; line-height:1; margin-bottom:12px; }
+  h1 { font-size:40px; font-weight:700; margin:0 0 6px; letter-spacing:-0.01em; }
+  .page-sub { color:var(--muted); font-size:15px; margin-bottom:28px; }
+  .props { display:grid; grid-template-columns:140px 1fr; gap:6px 12px; font-size:14px; padding:10px 0 22px; border-bottom:1px solid var(--line); margin-bottom:12px; }
+  .props .k { color:var(--muted); }
+  section.concept { padding:6px 0 18px; border-radius:6px; }
+  section.concept.sub { margin-left:28px; padding-left:16px; border-left:2px solid var(--line); }
+  .concept h2, .concept h3 { position:relative; display:flex; align-items:baseline; gap:10px; margin:26px 0 8px; font-weight:650; }
+  .concept h2 { font-size:26px; }
+  .concept h3 { font-size:20px; margin-top:16px; }
+  .concept .num { color:var(--muted); font-weight:500; font-size:0.72em; min-width:1.6em; }
+  .concept .anchor { position:absolute; left:-26px; opacity:0; color:var(--muted); text-decoration:none; font-size:18px; }
+  .concept h2:hover .anchor, .concept h3:hover .anchor { opacity:1; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 12px; }
+  .chip { font-size:12px; padding:2px 8px; border-radius:4px; background:#2a2a2a; color:var(--muted); text-decoration:none; }
+  .chip.topic { color:#fff; }
+  a.chip:hover { filter:brightness(1.25); }
+  .callout { display:flex; gap:12px; background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:14px 16px; font-size:15.5px; line-height:1.65; }
+  .callout .icon { font-size:18px; line-height:1.5; }
+  .callout .text { min-width:0; flex:1; }
+  .empty { color:var(--muted); font-style:italic; }
+  .conns { margin-top:10px; font-size:13.5px; color:var(--muted); display:flex; flex-direction:column; gap:3px; }
+  .conns a { color:var(--text); text-decoration:none; border-bottom:1px solid #555; }
+  .conns a:hover { border-bottom-color:var(--text); }
+  .katex-display { overflow-x:auto; overflow-y:hidden; padding:4px 0; }
+  section.concept.flash { animation:flash 1.2s ease; }
+  @keyframes flash { 0% { background:#2b3150; } 100% { background:transparent; } }
+
+  /* ---------- table of contents ---------- */
+  .toc { position:sticky; top:70px; align-self:start; max-height:calc(100vh - 90px); overflow-y:auto; padding:56px 0 24px; }
+  .toc .title { font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); margin-bottom:6px; }
+  .toc .where { font-size:13px; color:var(--muted); margin-bottom:10px; }
+  .toc .bar { height:3px; background:var(--line); border-radius:2px; margin-bottom:12px; overflow:hidden; }
+  .toc .bar div { height:100%; width:0; background:var(--accent); transition:width .15s; }
+  .toc ol { list-style:none; margin:0; padding:0; border-left:1px solid var(--line); }
+  .toc li a { display:block; padding:5px 10px; margin-left:-1px; font-size:13.5px; color:var(--muted); text-decoration:none;
+              border-left:2px solid transparent; line-height:1.35; }
+  .toc li.sub a { padding-left:24px; font-size:13px; }
+  .toc li a:hover { color:var(--text); background:var(--hover); }
+  .toc li a.active { color:#fff; border-left-color:var(--accent); background:#23253a; }
+  .toc .jump { display:flex; gap:6px; margin-top:12px; }
+  .toc .jump button { flex:1; background:#2a2a2a; color:var(--text); border:1px solid #3a3a3a; border-radius:6px; padding:5px 0; font-size:12.5px; cursor:pointer; }
+  .toc .jump button:hover { background:#333; }
+  @media (max-width: 960px) { .layout { grid-template-columns:1fr; } .toc { display:none; } }
+</style>
+</head>
+<body>
+<style>
+  nav.tabs { height:46px; display:flex; align-items:center; gap:4px; padding:0 16px; background:#18181d;
+             border-bottom:1px solid #33333d; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; flex-shrink:0; }
+  nav.tabs .brand { font-weight:600; font-size:14px; color:#dcddde; margin-right:18px; white-space:nowrap; }
+  nav.tabs a { color:#8a8f98; text-decoration:none; font-size:13.5px; padding:6px 12px; border-radius:6px; }
+  nav.tabs a:hover { background:#26262e; color:#dcddde; }
+  nav.tabs a.active { background:#2f2f3a; color:#fff; }
+</style>
+<nav class="tabs"><span class="brand">∇ Vector Calculus Concept Map</span><a href="index.html">2D Graph</a><a href="3d.html">3D Graph</a><a href="notes.html" class="active">Notes</a></nav>
+<div class="layout">
+  <article id="page"></article>
+  <aside class="toc">
+    <div class="title">On this page</div>
+    <div class="where" id="where"></div>
+    <div class="bar"><div id="progress"></div></div>
+    <ol id="toc"></ol>
+    <div class="jump">
+      <button id="prev" title="Previous concept (k)">↑ Previous</button>
+      <button id="next" title="Next concept (j)">Next ↓</button>
+    </div>
+  </aside>
+</div>
+<script>
+const DATA = {"nodes": [{"id": "Conservative Vector Fields", "label": "Conservative Vector Fields", "folder": "Conservative Vector Fields", "body": "<b>Definition:<\/b> A vector field that is the gradient of some scalar function $f$, called its potential function.<br>$$\\mathbf{F} = \\nabla f$$", "slug": "conservative-vector-fields", "hub": true, "order": 8}, {"id": "Path Independence", "label": "Path Independence", "folder": "Conservative Vector Fields", "body": "$$\\int_{C_1} \\mathbf{F}\\cdot d\\mathbf{r} = \\int_{C_2} \\mathbf{F}\\cdot d\\mathbf{r}$$<br><br><b>What it is:<\/b> A line integral is path independent if every path with the same start and end points gives the same value.", "slug": "path-independence", "hub": false, "order": 10}, {"id": "Test For Conservative Fields", "label": "Test For Conservative Fields", "folder": "Conservative Vector Fields", "body": "$$\\frac{\\partial P}{\\partial y} = \\frac{\\partial Q}{\\partial x} \\ \\Longrightarrow\\ \\mathbf{F} = \\nabla f$$<br><br><b>What it is:<\/b> A test for whether $\\mathbf{F} = \\langle P, Q\\rangle$ is conservative: if $P_y = Q_x$ on an open, simply connected region, then $\\mathbf{F}$ is conservative there.", "slug": "test-for-conservative-fields", "hub": false, "order": 12}, {"id": "∮ F·dr = 0", "label": "∮ F·dr = 0", "folder": "Conservative Vector Fields", "body": "$$\\oint_C \\mathbf{F}\\cdot d\\mathbf{r} = 0$$<br><br><b>What it is:<\/b> The line integral around every closed curve is zero.<br><br>$\\large\\int_C \\mathbf{F}\\cdot d\\mathbf{r}$ is path independent if and only if $\\large\\oint_C \\mathbf{F}\\cdot d\\mathbf{r} = 0$ for every closed curve $C$.", "slug": "f-dr-0", "hub": false, "order": 11}, {"id": "Directional Derivatives", "label": "Directional Derivatives", "folder": "", "body": "$$D_{\\mathbf{u}} f = \\nabla f \\cdot \\mathbf{u}$$<br><br><b>What it is:<\/b> The rate of change of $f$ in the direction of a unit vector $\\mathbf{u}$.", "slug": "directional-derivatives", "hub": false, "order": 2}, {"id": "Fundamental Theorem For Line Integrals", "label": "Fundamental Theorem For Line Integrals", "folder": "", "body": "$$\\int_C \\nabla f\\cdot d\\mathbf{r} = f(\\mathbf{r}(b)) - f(\\mathbf{r}(a))$$<br><br><b>What it is:<\/b> The line integral of a gradient field equals the change in $f$ between the curve's endpoints.", "slug": "fundamental-theorem-for-line-integrals", "hub": false, "order": 9}, {"id": "Gradients", "label": "Gradients", "folder": "", "body": "$$\\nabla f = \\langle f_x,\\ f_y \\rangle$$<br><br><b>What it is:<\/b> The vector of partial derivatives of $f$; it points in the direction of steepest increase.", "slug": "gradients", "hub": false, "order": 1}, {"id": "Line Integrals", "label": "Line Integrals", "folder": "Line Integrals", "body": "<b>Definition:<\/b> The integral of a vector field along a curve: the limit of Riemann sums of $\\mathbf{F}$ dotted with small displacements along $C$.<br>$$\\int_C \\mathbf{F}\\cdot d\\mathbf{r}$$", "slug": "line-integrals", "hub": true, "order": 4}, {"id": "∫ F(r(t))·r′(t) dt", "label": "∫ F(r(t))·r′(t) dt", "folder": "Line Integrals", "body": "$$\\int_C \\mathbf{F}\\cdot d\\mathbf{r} = \\int_a^b \\mathbf{F}(\\mathbf{r}(t))\\cdot\\mathbf{r}'(t)\\,dt$$<br><br><b>What it is:<\/b> The parametric form of a line integral, written as an ordinary integral in $t$; this is the form used to compute it.", "slug": "f-r-t-r-t-dt", "hub": false, "order": 6}, {"id": "∫ P dx + Q dy", "label": "∫ P dx + Q dy", "folder": "Line Integrals", "body": "$$\\int_C \\mathbf{F}\\cdot d\\mathbf{r} = \\int_C P\\,dx + Q\\,dy$$<br><br><b>What it is:<\/b> The coordinate form of a line integral, with $\\mathbf{F} = \\langle P, Q\\rangle$ written out in components.", "slug": "p-dx-q-dy", "hub": false, "order": 5}, {"id": "Parametric Equations", "label": "Parametric Equations", "folder": "", "body": "$$\\mathbf{r}(t) = \\langle x(t),\\ y(t) \\rangle$$<br><br><b>What it is:<\/b> A way of describing a curve by giving $x$ and $y$ as functions of a parameter $t$.", "slug": "parametric-equations", "hub": false, "order": 3}, {"id": "Partial Derivatives", "label": "Partial Derivatives", "folder": "", "body": "$$f_x = \\frac{\\partial f}{\\partial x}$$<br><br><b>What it is:<\/b> The derivative of a multivariable function with respect to one variable, holding the others constant.", "slug": "partial-derivatives", "hub": false, "order": 0}, {"id": "Work", "label": "Work", "folder": "", "body": "$$W = \\int_C \\mathbf{F}\\cdot d\\mathbf{r}$$<br><br><b>What it is:<\/b> The energy transferred by a force $\\mathbf{F}$ acting on an object as it moves along a path $C$.", "slug": "work", "hub": false, "order": 7}], "edges": [{"from": "Conservative Vector Fields", "to": "Gradients", "type": "builds-on"}, {"from": "Conservative Vector Fields", "to": "Path Independence", "type": "implies"}, {"from": "Conservative Vector Fields", "to": "∮ F·dr = 0", "type": "implies"}, {"from": "Test For Conservative Fields", "to": "Conservative Vector Fields", "type": "implies"}, {"from": "Directional Derivatives", "to": "Partial Derivatives", "type": "implies"}, {"from": "Fundamental Theorem For Line Integrals", "to": "Line Integrals", "type": "builds-on"}, {"from": "Fundamental Theorem For Line Integrals", "to": "Conservative Vector Fields", "type": "builds-on"}, {"from": "Fundamental Theorem For Line Integrals", "to": "Gradients", "type": "builds-on"}, {"from": "Gradients", "to": "Partial Derivatives", "type": "builds-on"}, {"from": "Line Integrals", "to": "Parametric Equations", "type": "builds-on"}, {"from": "∫ F(r(t))·r′(t) dt", "to": "Line Integrals", "type": "equivalent"}, {"from": "∫ P dx + Q dy", "to": "Line Integrals", "type": "equivalent"}, {"from": "Work", "to": "Line Integrals", "type": "builds-on"}, {"from": "Work", "to": "∫ F(r(t))·r′(t) dt", "type": "equivalent"}]};
+const TYPE_COLOR = {"builds-on":"#3b82f6", "implies":"#ef4444", "equivalent":"#a855f7", "analogous":"#22c55e"};
+const FOLDER_COLORS = {"Line Integrals":"#f97316", "Conservative Vector Fields":"#06b6d4"};
+const EXTRA = ["#eab308","#ec4899","#84cc16","#14b8a6","#f43f5e","#8b5cf6"];
+let extraIdx = 0;
+const folderColor = f => FOLDER_COLORS[f] ??= EXTRA[extraIdx++ % EXTRA.length];
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+const notes = DATA.nodes.filter(n => !n.missing).sort((a, b) => a.order - b.order);
+const bySlug = Object.fromEntries(DATA.nodes.map(n => [n.id, n.slug]));
+
+// Outline levels: a topic folder note is a heading; the notes from its folder that
+// follow it are nested under it. Everything else is a top-level heading.
+let topic = null, major = 0, minor = 0;
+for (const n of notes) {
+  if (n.hub) { topic = n.folder; n.level = 2; }
+  else if (n.folder && n.folder === topic) { n.level = 3; }
+  else { topic = null; n.level = 2; }
+  if (n.level === 2) { major++; minor = 0; n.num = `${major}`; } else { minor++; n.num = `${major}.${minor}`; }
+}
+
+// ---------- page ----------
+const page = document.getElementById("page");
+const topics = [...new Set(notes.map(n => n.folder).filter(Boolean))];
+page.innerHTML = `
+  <div class="page-icon">∇</div>
+  <h1>Vector Calculus Notes</h1>
+  <div class="page-sub">Every concept in the order it was covered, with a brief description of each.</div>
+  <div class="props">
+    <span class="k">Concepts</span><span>${notes.length}</span>
+    <span class="k">Topics</span><span class="chips" style="margin:0">${topics.map(t =>
+      `<span class="chip topic" style="background:${folderColor(t)}33;color:${folderColor(t)}">${esc(t)}</span>`).join("")}</span>
+    <span class="k">Connections</span><span>${DATA.edges.length}</span>
+  </div>`;
+
+function linkTo(name) {
+  const slug = bySlug[name];
+  return slug ? `<a href="#${slug}">${esc(name)}</a>` : esc(name);
+}
+for (const n of notes) {
+  const tag = n.level === 2 ? "h2" : "h3";
+  const out = DATA.edges.filter(e => e.from === n.id), inc = DATA.edges.filter(e => e.to === n.id);
+  const conn = [
+    ...out.map(e => `<div><b style="color:${TYPE_COLOR[e.type]}">${e.type}</b> → ${linkTo(e.to)}</div>`),
+    ...inc.map(e => `<div>${linkTo(e.from)} <b style="color:${TYPE_COLOR[e.type]}">${e.type}</b> → this</div>`),
+  ].join("");
+  const sec = document.createElement("section");
+  sec.className = "concept" + (n.level === 3 ? " sub" : "");
+  sec.id = n.slug;
+  sec.innerHTML = `
+    <${tag}><a class="anchor" href="#${n.slug}">#</a><span class="num">${n.num}</span><span>${esc(n.label)}</span></${tag}>
+    <div class="chips">
+      ${n.folder ? `<span class="chip topic" style="background:${folderColor(n.folder)}33;color:${folderColor(n.folder)}">${esc(n.folder)}</span>` : ""}
+      ${n.hub ? `<span class="chip">topic overview</span>` : ""}
+      <a class="chip" href="index.html" title="Open the graph">◉ graph</a>
+    </div>
+    <div class="callout"><span class="icon">${n.hub ? "📘" : "💡"}</span>
+      <div class="text">${n.body ? n.body.replace(/\$\$<br><br>/g, () => "$$") : '<span class="empty">No description yet.</span>'}</div></div>
+    ${conn ? `<div class="conns">${conn}</div>` : ""}`;
+  page.appendChild(sec);
+}
+renderMathInElement(page, {delimiters: [
+  {left: "$$", right: "$$", display: true}, {left: "$", right: "$", display: false}], throwOnError: false});
+
+// ---------- table of contents ----------
+const toc = document.getElementById("toc");
+toc.innerHTML = notes.map(n =>
+  `<li class="${n.level === 3 ? "sub" : ""}"><a href="#${n.slug}" data-slug="${n.slug}">${n.num}&nbsp;&nbsp;${esc(n.label)}</a></li>`).join("");
+const links = [...toc.querySelectorAll("a")];
+const sections = notes.map(n => document.getElementById(n.slug));
+let current = 0;
+
+function setActive(i) {
+  current = i;
+  links.forEach((a, j) => a.classList.toggle("active", j === i));
+  const n = notes[i];
+  document.getElementById("where").textContent = `${n.num} · ${n.label}  (${i + 1} of ${notes.length})`;
+  const a = links[i];   // keep the active entry visible inside the TOC
+  const box = toc.parentElement;
+  if (a.offsetTop < box.scrollTop + 80 || a.offsetTop > box.scrollTop + box.clientHeight - 60)
+    box.scrollTo({top: a.offsetTop - box.clientHeight / 2, behavior: "smooth"});
+}
+
+// The active section is the last one whose top has passed the reading line
+function onScroll() {
+  const line = window.innerHeight * 0.3;
+  let i = 0;
+  sections.forEach((s, j) => { if (s.getBoundingClientRect().top <= line) i = j; });
+  if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 2) i = sections.length - 1;
+  if (i !== current || !links[i].classList.contains("active")) setActive(i);
+  const max = document.body.scrollHeight - window.innerHeight;
+  document.getElementById("progress").style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + "%";
+}
+window.addEventListener("scroll", onScroll, {passive: true});
+
+function jump(i) {
+  i = Math.max(0, Math.min(sections.length - 1, i));
+  sections[i].scrollIntoView({behavior: "smooth", block: "start"});
+  history.replaceState(null, "", "#" + notes[i].slug);
+  sections[i].classList.remove("flash"); void sections[i].offsetWidth; sections[i].classList.add("flash");
+}
+links.forEach((a, i) => a.addEventListener("click", ev => { ev.preventDefault(); jump(i); }));
+document.getElementById("prev").addEventListener("click", () => jump(current - 1));
+document.getElementById("next").addEventListener("click", () => jump(current + 1));
+document.addEventListener("keydown", ev => {
+  if (ev.target.closest("input, textarea")) return;
+  if (ev.key === "j") jump(current + 1);
+  if (ev.key === "k") jump(current - 1);
+});
+// Links inside the page (connections, anchors) also flash their target
+page.addEventListener("click", ev => {
+  const a = ev.target.closest('a[href^="#"]');
+  if (!a) return;
+  const i = notes.findIndex(n => "#" + n.slug === a.getAttribute("href"));
+  if (i >= 0) { ev.preventDefault(); jump(i); }
+});
+
+onScroll();
+if (location.hash) {
+  const i = notes.findIndex(n => "#" + n.slug === location.hash);
+  if (i >= 0) setTimeout(() => jump(i), 50);
+}
+</script>
+</body>
+</html>

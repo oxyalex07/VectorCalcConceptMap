@@ -13,6 +13,8 @@ from pathlib import Path
 VAULT = Path(__file__).resolve().parent.parent
 OUT = VAULT / "index.html"
 OUT_3D = VAULT / "3d.html"
+OUT_NOTES = VAULT / "notes.html"
+ORDER_FILE = Path(__file__).parent / "order.txt"
 
 TYPES = ["builds-on", "implies", "equivalent", "analogous"]
 SKIP_DIRS = {".obsidian", ".git", ".claudian", ".trash", "scripts"}
@@ -65,19 +67,73 @@ def body_html(body):
     return re.sub(r"\n{2,}", "<br><br>", body).replace("\n", "<br>")
 
 
+def slugify(name, used):
+    """URL-safe anchor for a note, e.g. 'Path Independence' -> 'path-independence'."""
+    base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "note"
+    slug, i = base, 2
+    while slug in used:
+        slug, i = f"{base}-{i}", i + 1
+    used.add(slug)
+    return slug
+
+
+def course_order(paths):
+    """Note names in the order they were covered.
+
+    Names listed in scripts/order.txt come first, in that order; any other notes
+    follow by creation date, so new notes show up without editing the list.
+    """
+    listed = []
+    if ORDER_FILE.exists():
+        listed = [l.strip() for l in ORDER_FILE.read_text(encoding="utf-8").splitlines()
+                  if l.strip() and not l.lstrip().startswith("#")]
+    rank = {name: i for i, name in enumerate(listed)}
+
+    def created(p):
+        st = p.stat()
+        return getattr(st, "st_birthtime", st.st_mtime)
+
+    return [p.stem for p in sorted(paths, key=lambda p: (0, rank[p.stem], 0) if p.stem in rank else (1, 0, created(p)))]
+
+
 def build_data():
-    nodes, edges = {}, []
+    nodes, edges, paths, used = {}, [], [], set()
     for p in note_files():
+        paths.append(p)
         fm, body = split_note(p)
         folder = "" if p.parent == VAULT else p.parent.relative_to(VAULT).as_posix()
-        nodes[p.stem] = {"id": p.stem, "label": p.stem, "folder": folder, "body": body_html(body)}
+        nodes[p.stem] = {"id": p.stem, "label": p.stem, "folder": folder, "body": body_html(body),
+                         "slug": slugify(p.stem, used),
+                         "hub": bool(folder) and p.stem == Path(folder).name}   # topic folder note
         for prop, targets in connections(fm).items():
             for t in targets:
                 edges.append({"from": p.stem, "to": t, "type": prop})
+    for i, name in enumerate(course_order(paths)):
+        nodes[name]["order"] = i
     for e in edges:  # links to notes that don't exist yet
         if e["to"] not in nodes:
-            nodes[e["to"]] = {"id": e["to"], "label": e["to"], "folder": "", "body": "", "missing": True}
+            nodes[e["to"]] = {"id": e["to"], "label": e["to"], "folder": "", "body": "", "missing": True,
+                              "slug": slugify(e["to"], used), "order": 10_000}
     return {"nodes": list(nodes.values()), "edges": edges}
+
+
+PAGES = [("index.html", "2D Graph"), ("3d.html", "3D Graph"), ("notes.html", "Notes")]
+
+
+def nav(active):
+    """Tab bar shared by all pages."""
+    active_attr = ' class="active"'
+    tabs = "".join(f'<a href="{href}"{active_attr if href == active else ""}>{name}</a>'
+                   for href, name in PAGES)
+    return f"""<style>
+  nav.tabs {{ height:46px; display:flex; align-items:center; gap:4px; padding:0 16px; background:#18181d;
+             border-bottom:1px solid #33333d; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; flex-shrink:0; }}
+  nav.tabs .brand {{ font-weight:600; font-size:14px; color:#dcddde; margin-right:18px; white-space:nowrap; }}
+  nav.tabs a {{ color:#8a8f98; text-decoration:none; font-size:13.5px; padding:6px 12px; border-radius:6px; }}
+  nav.tabs a:hover {{ background:#26262e; color:#dcddde; }}
+  nav.tabs a.active {{ background:#2f2f3a; color:#fff; }}
+</style>
+<nav class="tabs"><span class="brand">∇ Vector Calculus Concept Map</span>{tabs}</nav>"""
 
 
 
@@ -87,11 +143,15 @@ def main():
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     here = Path(__file__).parent
     controls_js = (here / "controls.js").read_text(encoding="utf-8")
-    for template, out in (("template_2d.html", OUT), ("template_3d.html", OUT_3D)):
+    for template, out in (("template_2d.html", OUT), ("template_3d.html", OUT_3D),
+                          ("template_notes.html", OUT_NOTES)):
         page = (here / template).read_text(encoding="utf-8")
-        page = page.replace("__CONTROLS_JS__", controls_js).replace("__DATA__", payload)
+        page = (page.replace("__NAV__", nav(out.name))
+                    .replace("__CONTROLS_JS__", controls_js)
+                    .replace("__DATA__", payload))
         out.write_text(page, encoding="utf-8")
-    print(f"Wrote {OUT.name} and {OUT_3D.name}: {len(data['nodes'])} notes, {len(data['edges'])} connections")
+    print(f"Wrote {OUT.name}, {OUT_3D.name}, {OUT_NOTES.name}: "
+          f"{len(data['nodes'])} notes, {len(data['edges'])} connections")
 
 if __name__ == "__main__":
     main()
