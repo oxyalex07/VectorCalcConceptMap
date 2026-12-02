@@ -39,9 +39,6 @@
   .callout .icon { font-size:18px; line-height:1.5; }
   .callout .text { min-width:0; flex:1; }
   .empty { color:var(--muted); font-style:italic; }
-  .conns { margin-top:10px; font-size:13.5px; color:var(--muted); display:flex; flex-direction:column; gap:3px; }
-  .conns a { color:var(--text); text-decoration:none; border-bottom:1px solid #555; }
-  .conns a:hover { border-bottom-color:var(--text); }
   .katex-display { overflow-x:auto; overflow-y:hidden; padding:4px 0; }
   section.concept.flash { animation:flash 1.2s ease; }
   @keyframes flash { 0% { background:#2b3150; } 100% { background:transparent; } }
@@ -112,7 +109,6 @@ __NAV__
 </div>
 <script>
 const DATA = __DATA__;
-const TYPE_COLOR = {"builds-on":"#3b82f6", "implies":"#ef4444", "equivalent":"#a855f7", "analogous":"#22c55e"};
 const FOLDER_COLORS = {"Line Integrals":"#f97316", "Conservative Vector Fields":"#06b6d4", "Green's Theorem":"#eab308", "Curl and Divergence":"#ec4899"};
 const EXTRA = ["#eab308","#ec4899","#84cc16","#14b8a6","#f43f5e","#8b5cf6"];
 let extraIdx = 0;
@@ -120,7 +116,6 @@ const folderColor = f => FOLDER_COLORS[f] ??= EXTRA[extraIdx++ % EXTRA.length];
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 const notes = DATA.nodes.filter(n => !n.missing).sort((a, b) => a.order - b.order);
-const bySlug = Object.fromEntries(DATA.nodes.map(n => [n.id, n.slug]));
 
 // Outline levels: a topic folder note is a heading; the notes from its folder that
 // follow it are nested under it. Everything else is a top-level heading.
@@ -146,17 +141,8 @@ page.innerHTML = `
     <span class="k">Connections</span><span>${DATA.edges.length}</span>
   </div>`;
 
-function linkTo(name) {
-  const slug = bySlug[name];
-  return slug ? `<a href="#${slug}">${esc(name)}</a>` : esc(name);
-}
 for (const n of notes) {
   const tag = n.level === 2 ? "h2" : "h3";
-  const out = DATA.edges.filter(e => e.from === n.id), inc = DATA.edges.filter(e => e.to === n.id);
-  const conn = [
-    ...out.map(e => `<div><b style="color:${TYPE_COLOR[e.type]}">${e.type}</b> → ${linkTo(e.to)}</div>`),
-    ...inc.map(e => `<div>${linkTo(e.from)} <b style="color:${TYPE_COLOR[e.type]}">${e.type}</b> → this</div>`),
-  ].join("");
   const sec = document.createElement("section");
   sec.className = "concept" + (n.level === 3 ? " sub" : "");
   sec.id = n.slug;
@@ -168,8 +154,7 @@ for (const n of notes) {
       <a class="chip" href="index.html" title="Open the graph">◉ graph</a>
     </div>
     <div class="callout"><span class="icon">${n.hub ? "📘" : "💡"}</span>
-      <div class="text">${n.body ? n.body.replace(/\$\$<br><br>/g, () => "$$") : '<span class="empty">No description yet.</span>'}</div></div>
-    ${conn ? `<div class="conns">${conn}</div>` : ""}`;
+      <div class="text">${n.body ? n.body.replace(/\$\$<br><br>/g, () => "$$") : '<span class="empty">No description yet.</span>'}</div></div>`;
   page.appendChild(sec);
 }
 renderMathInElement(page, {delimiters: [

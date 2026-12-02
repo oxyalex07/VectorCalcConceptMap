@@ -2,7 +2,8 @@
 aliases:
   - "curl F"
   - "∇×F"
-builds-on: []
+builds-on:
+  - "[[Partial Derivatives]]"
 implies: []
 equivalent: []
 analogous: []
@@ -11,6 +12,6 @@ $$\operatorname{curl}\mathbf{F} = \nabla\times\mathbf{F} = \left\langle \frac{\p
 
 **What it is:** A vector field that measures how $\mathbf{F}$ rotates around each point: its direction is the axis of rotation and its length is how strongly it rotates.
 
-**Why:** 
+**Why:** The formula is the cross product $\nabla\times\mathbf{F}$, expanded as a $3\times3$ determinant with $\mathbf{i}, \mathbf{j}, \mathbf{k}$ in the first row, the partial derivatives in the second, and $P, Q, R$ in the third.
 
-**Intuition:** 
+**Intuition:** A paddle wheel placed in the flow spins fastest when its axle lines up with $\operatorname{curl}\mathbf{F}$. Example: $\mathbf{F} = \langle -y, x, 0\rangle$ rotates around the $z$-axis and has $\operatorname{curl}\mathbf{F} = \langle 0, 0, 2\rangle$.
