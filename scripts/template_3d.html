@@ -22,10 +22,17 @@
   h1 { font-size:18px; margin:0 0 4px; }
   .sub { color:var(--muted); font-size:13px; margin-bottom:10px; }
   a.switch { display:inline-block; font-size:13px; color:#93c5fd; text-decoration:none; margin-bottom:14px; }
-  .legend label, .opts label { display:flex; align-items:center; gap:8px; font-size:14px; margin:6px 0; cursor:pointer; }
+  .legend label { display:flex; align-items:center; gap:8px; font-size:14px; margin:6px 0; cursor:pointer; }
   .swatch { width:26px; height:0; border-top:3px solid; }
   .swatch.dash { border-top-style:dashed; }
-  .opts { margin-top:10px; padding-top:8px; border-top:1px solid #33333d; }
+  #controls { margin-top:12px; border-top:1px solid #33333d; }
+  details summary { cursor:pointer; font-weight:600; font-size:14px; margin-top:12px; user-select:none; }
+  .ctl { margin:8px 0 8px 4px; }
+  .ctl .row { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); }
+  .ctl input[type=range] { width:100%; accent-color:#8b9cf7; }
+  .ctl .tog { display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer; }
+  button.reset { margin-top:12px; background:#33333d; color:var(--text); border:1px solid #44444f; border-radius:6px; padding:5px 10px; font-size:12px; cursor:pointer; }
+  button.reset:hover { background:#3d3d48; }
   .hint { color:var(--muted); font-size:12px; margin-top:10px; }
   #note { margin-top:18px; border-top:1px solid #33333d; padding-top:14px; }
   #note h2 { font-size:16px; margin:0 0 10px; }
@@ -33,9 +40,9 @@
   #note .conn { margin-top:12px; font-size:13px; color:var(--muted); }
   #note .conn b { color:var(--text); }
   .katex-display { overflow-x:auto; overflow-y:hidden; }
-  .node-label { color:#e5e7eb; font-size:13px; white-space:nowrap; pointer-events:none;
+  .node-label { color:#e5e7eb; font-size:var(--label-size, 13px); white-space:nowrap; pointer-events:none;
                 text-shadow:0 0 3px #000, 0 0 6px #000; transition:opacity .2s; }
-  .edge-label { font-size:10px; white-space:nowrap; pointer-events:none;
+  .edge-label { font-size:var(--edge-label-size, 10px); white-space:nowrap; pointer-events:none;
                 text-shadow:0 0 3px #000, 0 0 5px #000; transition:opacity .2s; }
 </style>
 </head>
@@ -46,13 +53,11 @@
   <div class="sub">How the ideas build on each other · 3D</div>
   <a class="switch" href="index.html">← Switch to 2D view</a>
   <div class="legend" id="legend"></div>
-  <div class="opts">
-    <label><input type="checkbox" id="optLabels" checked> Show connection labels</label>
-    <label><input type="checkbox" id="optRotate" checked> Auto-rotate</label>
-  </div>
   <div class="hint">Drag to orbit · scroll to zoom · right-drag to pan · click a node to read it</div>
+  <div id="controls"></div>
   <div id="note"><div class="body" style="color:var(--muted)">Click a node to see its note.</div></div>
 </aside>
+<script>__CONTROLS_JS__</script>
 
 <script type="module">
 import * as THREE from "three";
@@ -154,7 +159,9 @@ const edges = DATA.edges.map(e => {
 });
 
 // ---------- 3D force layout ----------
-const REPULSION = 22000, SPRING = 0.03, LENGTH = 105, CENTER = 0.003, DAMPING = 0.82;
+// Set by the Forces sliders (see makeControls below)
+let REPULSION = 22000, SPRING = 0.03, LENGTH = 105, CENTER = 0.003;
+const DAMPING = 0.82;
 let alpha = 1;
 const tmp = new THREE.Vector3();
 function step() {
@@ -212,15 +219,20 @@ scene.fog = new THREE.Fog(BG, radius * 1.4, radius * 4);
 
 // ---------- legend & options ----------
 const hidden = new Set();
-let showEdgeLabels = true;
+let showEdgeLabels = true, showArrows = true, showNodeLabels = true;
+let nodeScale = 1, fadeDistance = 4, selectedId = null;
 function applyVisibility() {
   for (const e of edges) {
     const on = !hidden.has(e.type);
     e.line.visible = on;
-    e.heads.forEach(h => h.visible = on);
+    e.heads.forEach(h => h.visible = on && showArrows);
     e.label.visible = on && showEdgeLabels;
     e.div.style.display = e.label.visible ? "" : "none";
   }
+  for (const n of nodes) n.div.style.display = showNodeLabels ? "" : "none";
+}
+function applyNodeScale() {
+  for (const n of nodes) n.mesh.scale.setScalar(nodeScale * (n.id === selectedId ? 1.5 : 1));
 }
 const legend = document.getElementById("legend");
 for (const [key, t] of Object.entries(TYPE)) {
@@ -233,8 +245,42 @@ for (const [key, t] of Object.entries(TYPE)) {
   });
   legend.appendChild(lab);
 }
-document.getElementById("optLabels").addEventListener("change", ev => { showEdgeLabels = ev.target.checked; applyVisibility(); });
-document.getElementById("optRotate").addEventListener("change", ev => { controls.autoRotate = ev.target.checked; });
+// Obsidian-style Display / Forces sliders
+const FORCE_KEYS = new Set(["center", "repel", "linkForce", "linkDistance"]);
+makeControls("vc-concept-map-3d", [
+  ["Display", [
+    {key: "nodeSize",    label: "Node size",            min: 0.3, max: 3,   step: 0.05, value: 1},
+    {key: "lineWidth",   label: "Line thickness",       min: 0.5, max: 8,   step: 0.5,  value: 2.5},
+    {key: "labelSize",   label: "Label size",           min: 8,   max: 28,  step: 1,    value: 13},
+    {key: "fade",        label: "Label fade distance",  min: 0.5, max: 4,   step: 0.05, value: 4},
+    {key: "rotateSpeed", label: "Auto-rotate speed",    min: 0,   max: 5,   step: 0.1,  value: 0.6},
+    {key: "nodeLabels",  label: "Show node names",  type: "toggle", value: true},
+    {key: "edgeLabels",  label: "Show line labels", type: "toggle", value: true},
+    {key: "arrows",      label: "Arrows",           type: "toggle", value: true},
+  ], true],
+  ["Forces", [
+    {key: "center",       label: "Center force",  min: 0,  max: 1,   step: 0.01, value: 0.25},
+    {key: "repel",        label: "Repel force",   min: 0,  max: 20,  step: 0.5,  value: 11},
+    {key: "linkForce",    label: "Link force",    min: 0,  max: 1,   step: 0.01, value: 0.5},
+    {key: "linkDistance", label: "Link distance", min: 30, max: 300, step: 5,    value: 105},
+  ], true],
+], (key, s) => {
+  nodeScale = s.nodeSize;
+  applyNodeScale();
+  edges.forEach(e => { e.lineMat.linewidth = s.lineWidth; e.heads.forEach(h => h.scale.setScalar(Math.max(0.6, s.lineWidth / 2.5))); });
+  document.documentElement.style.setProperty("--label-size", s.labelSize + "px");
+  document.documentElement.style.setProperty("--edge-label-size", Math.round(s.labelSize * 0.77) + "px");
+  fadeDistance = s.fade;
+  controls.autoRotate = s.rotateSpeed > 0;
+  controls.autoRotateSpeed = s.rotateSpeed;
+  showNodeLabels = s.nodeLabels; showEdgeLabels = s.edgeLabels; showArrows = s.arrows;
+  applyVisibility();
+  CENTER = s.center * 0.012;
+  REPULSION = s.repel * 2000;
+  SPRING = s.linkForce * 0.06;
+  LENGTH = s.linkDistance;
+  if (FORCE_KEYS.has(key)) alpha = Math.max(alpha, 0.6);   // reheat so the layout responds
+});
 
 // ---------- click to select ----------
 const raycaster = new THREE.Raycaster();
@@ -254,12 +300,13 @@ const esc = s => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c
 function select(n) {
   const near = new Set(n ? [n.id] : []);
   if (n) edges.forEach(e => { if (e.from === n.id) near.add(e.to); if (e.to === n.id) near.add(e.from); });
+  selectedId = n ? n.id : null;
   for (const m of nodes) {
     const on = !n || near.has(m.id);
     m.mesh.material.opacity = on ? m.baseOpacity : 0.12;
-    m.mesh.scale.setScalar(n && m.id === n.id ? 1.5 : 1);
-    m.div.style.opacity = on ? 1 : 0.15;
+    m.selOpacity = on ? 1 : 0.15;
   }
+  applyNodeScale();
   for (const e of edges) {
     const on = !n || e.from === n.id || e.to === n.id;
     e.lineMat.opacity = on ? 1 : 0.08;
@@ -292,9 +339,20 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 
+// Node names fade out beyond (fade distance × layout size) from the camera, like Obsidian's text fade
+function fadeLabels() {
+  const start = radius * fadeDistance;
+  for (const n of nodes) {
+    const d = camera.position.distanceTo(n.p);
+    const fade = Math.min(1, Math.max(0, 1 - (d - start) / (radius * 0.6)));
+    n.div.style.opacity = (n.selOpacity ?? 1) * fade;
+  }
+}
+
 renderer.setAnimationLoop(() => {
   step();
   syncGeometry();
+  fadeLabels();
   controls.update();
   renderer.render(scene, camera);
   labelRenderer.render(scene, camera);

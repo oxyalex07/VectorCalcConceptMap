@@ -21,6 +21,14 @@
   .swatch { width:26px; height:0; border-top:3px solid; }
   .swatch.dash { border-top-style:dashed; }
   .hint { color:var(--muted); font-size:12px; margin-top:10px; }
+  #controls { margin-top:12px; border-top:1px solid #33333d; }
+  details summary { cursor:pointer; font-weight:600; font-size:14px; margin-top:12px; user-select:none; }
+  .ctl { margin:8px 0 8px 4px; }
+  .ctl .row { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); }
+  .ctl input[type=range] { width:100%; accent-color:#8b9cf7; }
+  .ctl .tog { display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer; }
+  button.reset { margin-top:12px; background:#33333d; color:var(--text); border:1px solid #44444f; border-radius:6px; padding:5px 10px; font-size:12px; cursor:pointer; }
+  button.reset:hover { background:#3d3d48; }
   #note { margin-top:18px; border-top:1px solid #33333d; padding-top:14px; }
   #note h2 { font-size:16px; margin:0 0 10px; }
   #note .body { font-size:14px; line-height:1.55; }
@@ -37,8 +45,58 @@
   <a class="switch" href="3d.html">View in 3D →</a>
   <div class="legend" id="legend"></div>
   <div class="hint">Drag nodes · scroll to zoom · click a node to read it · toggle types above</div>
+  <div id="controls"></div>
   <div id="note"><div class="body" style="color:var(--muted)">Click a node to see its note.</div></div>
 </aside>
+<script>// Obsidian-style graph settings panel, shared by the 2D and 3D pages.
+// groups: [[title, items, openByDefault], ...]
+// item:   {key, label, min, max, step, value}  -> slider
+//         {key, label, type: "toggle", value}  -> checkbox
+// apply(changedKey, state) is called on every change (and once with key=null at start).
+function makeControls(storageKey, groups, apply) {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(storageKey) || "{}"); } catch (_) {}
+  const state = {};
+  const host = document.getElementById("controls");
+  const save = () => { try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (_) {} };
+
+  for (const [title, items, open] of groups) {
+    const det = document.createElement("details");
+    det.open = !!open;
+    det.innerHTML = `<summary>${title}</summary>`;
+    for (const it of items) {
+      state[it.key] = saved[it.key] ?? it.value;
+      const div = document.createElement("div");
+      div.className = "ctl";
+      if (it.type === "toggle") {
+        div.innerHTML = `<label class="tog"><input type="checkbox"${state[it.key] ? " checked" : ""}> ${it.label}</label>`;
+        div.querySelector("input").addEventListener("change", e => {
+          state[it.key] = e.target.checked; save(); apply(it.key, state);
+        });
+      } else {
+        div.innerHTML = `<div class="row"><span>${it.label}</span><span class="val"></span></div>
+          <input type="range" min="${it.min}" max="${it.max}" step="${it.step}" value="${state[it.key]}">`;
+        const val = div.querySelector(".val");
+        const show = () => { val.textContent = (+state[it.key]).toFixed(it.step < 1 ? 2 : 0); };
+        show();
+        div.querySelector("input").addEventListener("input", e => {
+          state[it.key] = +e.target.value; show(); save(); apply(it.key, state);
+        });
+      }
+      det.appendChild(div);
+    }
+    host.appendChild(det);
+  }
+  const reset = document.createElement("button");
+  reset.className = "reset";
+  reset.textContent = "Reset to defaults";
+  reset.addEventListener("click", () => { try { localStorage.removeItem(storageKey); } catch (_) {} location.reload(); });
+  host.appendChild(reset);
+
+  apply(null, state);
+  return state;
+}
+</script>
 <script>
 const DATA = {"nodes": [{"id": "Conservative Vector Fields", "label": "Conservative Vector Fields", "folder": "Conservative Vector Fields", "body": "<b>Definition:<\/b> A vector field that is the gradient of some scalar function $f$, called its potential function.<br>$$\\mathbf{F} = \\nabla f$$"}, {"id": "Path Independence", "label": "Path Independence", "folder": "Conservative Vector Fields", "body": "$$\\int_{C_1} \\mathbf{F}\\cdot d\\mathbf{r} = \\int_{C_2} \\mathbf{F}\\cdot d\\mathbf{r}$$<br><br><b>What it is:<\/b> A line integral is path independent if every path with the same start and end points gives the same value."}, {"id": "Test For Conservative Fields", "label": "Test For Conservative Fields", "folder": "Conservative Vector Fields", "body": "$$\\frac{\\partial P}{\\partial y} = \\frac{\\partial Q}{\\partial x} \\ \\Longrightarrow\\ \\mathbf{F} = \\nabla f$$<br><br><b>What it is:<\/b> A test for whether $\\mathbf{F} = \\langle P, Q\\rangle$ is conservative: if $P_y = Q_x$ on an open, simply connected region, then $\\mathbf{F}$ is conservative there."}, {"id": "∮ F·dr = 0", "label": "∮ F·dr = 0", "folder": "Conservative Vector Fields", "body": "$$\\oint_C \\mathbf{F}\\cdot d\\mathbf{r} = 0$$<br><br><b>What it is:<\/b> The line integral around every closed curve is zero.<br><br>$\\large\\int_C \\mathbf{F}\\cdot d\\mathbf{r}$ is path independent if and only if $\\large\\oint_C \\mathbf{F}\\cdot d\\mathbf{r} = 0$ for every closed curve $C$."}, {"id": "Directional Derivatives", "label": "Directional Derivatives", "folder": "", "body": "$$D_{\\mathbf{u}} f = \\nabla f \\cdot \\mathbf{u}$$<br><br><b>What it is:<\/b> The rate of change of $f$ in the direction of a unit vector $\\mathbf{u}$."}, {"id": "Fundamental Theorem For Line Integrals", "label": "Fundamental Theorem For Line Integrals", "folder": "", "body": "$$\\int_C \\nabla f\\cdot d\\mathbf{r} = f(\\mathbf{r}(b)) - f(\\mathbf{r}(a))$$<br><br><b>What it is:<\/b> The line integral of a gradient field equals the change in $f$ between the curve's endpoints."}, {"id": "Gradients", "label": "Gradients", "folder": "", "body": "$$\\nabla f = \\langle f_x,\\ f_y \\rangle$$<br><br><b>What it is:<\/b> The vector of partial derivatives of $f$; it points in the direction of steepest increase."}, {"id": "Line Integrals", "label": "Line Integrals", "folder": "Line Integrals", "body": "<b>Definition:<\/b> The integral of a vector field along a curve: the limit of Riemann sums of $\\mathbf{F}$ dotted with small displacements along $C$.<br>$$\\int_C \\mathbf{F}\\cdot d\\mathbf{r}$$"}, {"id": "∫ F(r(t))·r′(t) dt", "label": "∫ F(r(t))·r′(t) dt", "folder": "Line Integrals", "body": "$$\\int_C \\mathbf{F}\\cdot d\\mathbf{r} = \\int_a^b \\mathbf{F}(\\mathbf{r}(t))\\cdot\\mathbf{r}'(t)\\,dt$$<br><br><b>What it is:<\/b> The parametric form of a line integral, written as an ordinary integral in $t$; this is the form used to compute it."}, {"id": "∫ P dx + Q dy", "label": "∫ P dx + Q dy", "folder": "Line Integrals", "body": "$$\\int_C \\mathbf{F}\\cdot d\\mathbf{r} = \\int_C P\\,dx + Q\\,dy$$<br><br><b>What it is:<\/b> The coordinate form of a line integral, with $\\mathbf{F} = \\langle P, Q\\rangle$ written out in components."}, {"id": "Parametric Equations", "label": "Parametric Equations", "folder": "", "body": "$$\\mathbf{r}(t) = \\langle x(t),\\ y(t) \\rangle$$<br><br><b>What it is:<\/b> A way of describing a curve by giving $x$ and $y$ as functions of a parameter $t$."}, {"id": "Partial Derivatives", "label": "Partial Derivatives", "folder": "", "body": "$$f_x = \\frac{\\partial f}{\\partial x}$$<br><br><b>What it is:<\/b> The derivative of a multivariable function with respect to one variable, holding the others constant."}, {"id": "Work", "label": "Work", "folder": "", "body": "$$W = \\int_C \\mathbf{F}\\cdot d\\mathbf{r}$$<br><br><b>What it is:<\/b> The energy transferred by a force $\\mathbf{F}$ acting on an object as it moves along a path $C$."}], "edges": [{"from": "Conservative Vector Fields", "to": "Gradients", "type": "builds-on"}, {"from": "Conservative Vector Fields", "to": "Path Independence", "type": "implies"}, {"from": "Conservative Vector Fields", "to": "∮ F·dr = 0", "type": "implies"}, {"from": "Test For Conservative Fields", "to": "Conservative Vector Fields", "type": "implies"}, {"from": "Directional Derivatives", "to": "Partial Derivatives", "type": "implies"}, {"from": "Fundamental Theorem For Line Integrals", "to": "Line Integrals", "type": "builds-on"}, {"from": "Fundamental Theorem For Line Integrals", "to": "Conservative Vector Fields", "type": "builds-on"}, {"from": "Fundamental Theorem For Line Integrals", "to": "Gradients", "type": "builds-on"}, {"from": "Gradients", "to": "Partial Derivatives", "type": "builds-on"}, {"from": "Line Integrals", "to": "Parametric Equations", "type": "builds-on"}, {"from": "∫ F(r(t))·r′(t) dt", "to": "Line Integrals", "type": "equivalent"}, {"from": "∫ P dx + Q dy", "to": "Line Integrals", "type": "equivalent"}, {"from": "Work", "to": "Line Integrals", "type": "builds-on"}, {"from": "Work", "to": "∫ F(r(t))·r′(t) dt", "type": "equivalent"}]};
 const TYPE = {
@@ -76,7 +134,7 @@ const edges = new vis.DataSet(allEdges);
 
 const network = new vis.Network(document.getElementById("graph"), {nodes, edges}, {
   physics: {solver: "forceAtlas2Based",
-    forceAtlas2Based: {gravitationalConstant: -120, springLength: 170, springConstant: 0.05, avoidOverlap: 0.6},
+    forceAtlas2Based: {gravitationalConstant: -120, centralGravity: 0.01, springLength: 170, springConstant: 0.05, avoidOverlap: 0.6},
     stabilization: {iterations: 300}},
   interaction: {hover: true, tooltipDelay: 150},
 });
@@ -94,6 +152,41 @@ for (const [key, t] of Object.entries(TYPE)) {
   });
   legend.appendChild(lab);
 }
+
+// Obsidian-style Display / Forces sliders
+const FORCE_KEYS = new Set(["center", "repel", "linkForce", "linkDistance"]);
+makeControls("vc-concept-map-2d", [
+  ["Display", [
+    {key: "nodeSize",   label: "Node size",       min: 4,   max: 40,  step: 1,    value: 14},
+    {key: "lineWidth",  label: "Line thickness",  min: 0.5, max: 8,   step: 0.5,  value: 2},
+    {key: "labelSize",  label: "Label size",      min: 8,   max: 28,  step: 1,    value: 15},
+    {key: "nodeLabels", label: "Show node names",  type: "toggle", value: true},
+    {key: "edgeLabels", label: "Show line labels", type: "toggle", value: true},
+    {key: "arrows",     label: "Arrows",           type: "toggle", value: true},
+  ], true],
+  ["Forces", [
+    {key: "center",       label: "Center force",  min: 0,  max: 1,   step: 0.01, value: 0.1},
+    {key: "repel",        label: "Repel force",   min: 0,  max: 20,  step: 0.5,  value: 6},
+    {key: "linkForce",    label: "Link force",    min: 0,  max: 1,   step: 0.01, value: 0.25},
+    {key: "linkDistance", label: "Link distance", min: 30, max: 500, step: 5,    value: 170},
+  ], true],
+], (key, s) => {
+  if (key === null || !FORCE_KEYS.has(key)) {
+    nodes.update(DATA.nodes.map(n => ({id: n.id, size: s.nodeSize,
+      label: s.nodeLabels ? n.label : " ",   // vis-network ignores "" when updating
+      font: {color: "#dcddde", size: s.labelSize, strokeWidth: 3, strokeColor: "#1e1e24"}})));
+    edges.update(allEdges.map(e => ({id: e.id, width: s.lineWidth,
+      label: s.edgeLabels ? e.label : " ",
+      arrows: s.arrows ? e.arrows : "",
+      font: {...e.font, size: Math.round(s.labelSize * 0.75)}})));
+  }
+  if (key === null || FORCE_KEYS.has(key)) {
+    network.setOptions({physics: {forceAtlas2Based: {
+      centralGravity: s.center * 0.1, gravitationalConstant: -s.repel * 20,
+      springConstant: s.linkForce * 0.2, springLength: s.linkDistance}}});
+    if (key !== null) network.startSimulation();
+  }
+});
 
 // Click a node: show its note and its connections
 function esc(s) { return s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
